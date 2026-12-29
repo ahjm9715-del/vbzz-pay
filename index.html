@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VBZZ PAY — ABA PayWay &amp; Bakong KHQR Payment API (vbzz-pay.render.com)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #fafafa;
+      --muted: #f4f4f5;
+      --fg: #18181b;
+      --primary: #18181b;
+      --primary-fg: #fafafa;
+      --muted-fg: #71717a;
+      --border: #e4e4e7;
+      --card: #ffffff;
+      --aba: #005e8a;
+      --aba-soft: rgba(0, 94, 138, 0.08);
+      --bakong: #d92626;
+      --bakong-soft: rgba(217, 38, 38, 0.08);
+      --success: #16a34a;
+      --radius: 10px;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 1px var(--border);
+      --dot-color: rgba(24, 24, 27, 0.09);
+    }
+    html.dark {
+      --bg: #09090b;
+      --surface: #111113;
+      --muted: #18181b;
+      --fg: #fafafa;
+      --primary: #fafafa;
+      --primary-fg: #09090b;
+      --muted-fg: #a1a1aa;
+      --border: #27272a;
+      --card: #0f0f12;
+      --aba-soft: rgba(14, 165, 233, 0.14);
+      --bakong-soft: rgba(239, 68, 68, 0.14);
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border);
+      --dot-color: rgba(255, 255, 255, 0.08);
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans Khmer', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .dotted-grid {
+      background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .kp-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .kp-btn-primary { background: var(--primary); color: var(--primary-fg); border-radius: 8px; font-weight: 500; transition: opacity .15s; }
+    .kp-btn-primary:hover { opacity: .9; }
+    .kp-btn-outline { background: var(--card); color: var(--fg); border: 1px solid var(--border); border-radius: 8px; font-weight: 500; transition: background .15s; }
+    .kp-btn-outline:hover { background: var(--muted); }
+    .glass-header {
+      background: color-mix(in srgb, var(--bg) 84%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    @keyframes pulse-live { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+    .pulse-live { animation: pulse-live 1.8s ease-in-out infinite; }
+    @keyframes float-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    .float-card { animation: float-y 5s ease-in-out infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast -->
+  <div id="toast-stack" class="fixed top-16 right-4 z-[120] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Exact khqrpay.site/dashboard Slide-Out Drawer (Mobile ☰ Menu) -->
+  <div id="drawer-backdrop" onclick="closeDrawer()" class="hidden fixed inset-0 z-[90] bg-black/45 backdrop-blur-[1px]"></div>
+  <aside id="mobile-drawer" class="fixed top-0 left-0 bottom-0 z-[100] w-[265px] -translate-x-full transition-transform duration-200 ease-out flex flex-col border-r" style="background: var(--bg); border-color: var(--border)">
+    <div class="h-14 px-4 flex items-center justify-between border-b" style="border-color: var(--border)">
+      <button onclick="showDashboard('overview'); closeDrawer()" class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-[7px] bg-gradient-to-br from-[#005e8a] to-[#d92626] text-white font-bold text-[11px] flex items-center justify-center tracking-tight">VB</span>
+        <span class="font-semibold text-[14.5px] tracking-tight" style="color: var(--fg)">VBZZ PAY</span>
+      </button>
+      <button onclick="closeDrawer()" class="p-1.5 rounded-md hover:opacity-70" aria-label="Close menu"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-3 space-y-1 text-[13.5px]">
+      <button onclick="goDashTab('overview')" data-dnav="overview" class="dnav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition">
+        <i data-lucide="home" class="w-4 h-4 shrink-0"></i><span>Overview</span>
+      </button>
+      <button onclick="goDashTab('payments')" data-dnav="payments" class="dnav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition">
+        <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i><span>Payments</span>
+      </button>
+      <button onclick="goDashTab('apikeys')" data-dnav="apikeys" class="dnav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition">
+        <i data-lucide="key-round" class="w-4 h-4 shrink-0"></i><span>API keys</span>
+      </button>
+      <button onclick="goDashTab('usage')" data-dnav="usage" class="dnav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition">
+        <i data-lucide="gauge" class="w-4 h-4 shrink-0"></i><span>Usage</span>
+      </button>
+      <button onclick="goDashTab('billing')" data-dnav="billing" class="dnav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition">
+        <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i><span>Plans &amp; billing</span>
+      </button>
+      <button onclick="goDashTab('notifications')" data-dnav="notifications" class="dnav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg font-medium transition">
+        <span class="flex items-center gap-3"><i data-lucide="bell" class="w-4 h-4 shrink-0"></i><span>Notifications</span></span>
+        <span id="drawer-notif-badge" class="min-w-[20px] h-5 px-1.5 rounded-full bg-zinc-900 text-white text-[11px] font-semibold flex items-center justify-center">16</span>
+      </button>
+      <button onclick="goDashTab('settings')" data-dnav="settings" class="dnav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i><span>Settings</span>
+      </button>
+
+      <div class="pt-5 pb-1 px-3 text-[10.5px] font-semibold uppercase tracking-wider" style="color: var(--muted-fg)">RESOURCES</div>
+      <button onclick="showView('docs', 'overview'); closeDrawer()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition hover:opacity-80" style="color: var(--muted-fg)">
+        <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i><span>Docs</span>
+      </button>
+      <button onclick="showView('rates'); closeDrawer()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition hover:opacity-80" style="color: var(--muted-fg)">
+        <i data-lucide="activity" class="w-4 h-4 shrink-0"></i><span>Success rates</span>
+      </button>
+      <button onclick="showView('home'); closeDrawer()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition hover:opacity-80" style="color: var(--muted-fg)">
+        <i data-lucide="globe" class="w-4 h-4 shrink-0"></i><span>Homepage</span>
+      </button>
+    </div>
+
+    <div class="p-3 border-t text-[11px] font-mono" style="border-color: var(--border); color: var(--muted-fg)">
+      vbzz-pay.render.com
+    </div>
+  </aside>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-50 h-14 glass-header">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <!-- 3-bar hamburger button (always opens the exact khqrpay.site drawer!) -->
+        <button onclick="openDrawer()" class="p-2 -ml-2 rounded-lg hover:opacity-75 transition lg:hidden" aria-label="Open menu">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <button onclick="showView('home')" class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-[7px] bg-gradient-to-br from-[#005e8a] to-[#d92626] text-white font-bold text-[11px] flex items-center justify-center">VB</span>
+          <span class="font-semibold text-[15px] tracking-tight">VBZZ PAY</span>
+        </button>
+      </div>
+
+      <nav class="hidden lg:flex items-center gap-1 text-[13px] font-medium" style="color: var(--muted-fg)">
+        <button onclick="showView('home')" class="px-3 py-1.5 rounded-md hover:opacity-100">Home</button>
+        <button onclick="showDashboard('billing')" class="px-3 py-1.5 rounded-md hover:opacity-100">Pricing</button>
+        <button onclick="showView('rates')" class="px-3 py-1.5 rounded-md hover:opacity-100">Success rates</button>
+        <button onclick="showView('docs', 'overview')" class="px-3 py-1.5 rounded-md hover:opacity-100">Docs</button>
+        <button onclick="showView('docs', 'try')" class="px-3 py-1.5 rounded-md hover:opacity-100">Try it</button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="toggleTheme()" aria-label="Toggle theme" class="p-2 rounded-md border" style="border-color: var(--border)">
+          <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+        <button onclick="showDashboard('billing')" class="kp-btn-primary px-3 py-1.5 text-[12.5px]">Plans</button>
+        <button onclick="showDashboard('apikeys')" class="hidden sm:inline-flex kp-btn-outline px-3 py-1.5 text-[12.5px] items-center gap-1.5">
+          <i data-lucide="key-round" class="w-3.5 h-3.5"></i><span>Dashboard</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== VIEW: HOME ==================== -->
+  <main id="view-home" class="flex-1">
+    <section class="dotted-grid border-b" style="border-color: var(--border)">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-16 lg:pt-20 lg:pb-24 grid lg:grid-cols-12 gap-12 items-center">
+        <div class="lg:col-span-7 space-y-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border" style="background: var(--card); border-color: var(--border)">
+            <span class="w-2 h-2 rounded-full bg-[#16a34a] pulse-live"></span>
+            <span>Live · ABA and Bakong · <span class="font-mono text-[11px]">vbzz-pay.render.com</span></span>
+          </div>
+          <h1 class="text-4xl sm:text-[46px] font-medium tracking-[-0.03em] leading-[1.08]">
+            Take ABA and Bakong payments with one API.
+          </h1>
+          <p class="text-[15px] max-w-xl leading-relaxed" style="color: var(--muted-fg)">
+            Create a KHQR in one request via <code>https://vbzz-pay.render.com</code>, get paid in seconds, and receive signed webhooks or Telegram alerts.
+          </p>
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <button onclick="showDashboard('apikeys')" class="kp-btn-primary px-4 py-2.5 text-[13px] inline-flex items-center gap-2">
+              <i data-lucide="key-round" class="w-4 h-4"></i><span>Create API key (ABA / Bakong)</span>
+            </button>
+            <button onclick="showView('docs', 'overview')" class="kp-btn-outline px-4 py-2.5 text-[13px] inline-flex items-center gap-2">
+              <i data-lucide="book-open" class="w-4 h-4"></i><span>Full API Docs</span>
+            </button>
+            <button onclick="showView('docs', 'try')" class="kp-btn-outline px-4 py-2.5 text-[13px] inline-flex items-center gap-2">
+              <i data-lucide="scan-line" class="w-4 h-4 text-[#005e8a]"></i><span>Try KHQR</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="w-[260px] rounded-xl overflow-hidden bg-white text-zinc-900 shadow-2xl border border-zinc-200 float-card">
+            <div class="bg-[#d92626] px-4 py-2.5 flex items-center justify-between text-white">
+              <span class="font-bold tracking-widest text-xs">KHQR</span>
+              <span class="text-[10px] font-medium bg-white/20 px-2 py-0.5 rounded">USD</span>
+            </div>
+            <div class="px-4 pt-3 pb-2 border-b border-dashed border-zinc-200">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">VBZZ PAY</div>
+              <div class="text-2xl font-bold text-zinc-900">$12.50</div>
+            </div>
+            <div class="p-4 flex flex-col items-center">
+              <div id="hero-qr" class="w-36 h-36 p-2 border border-zinc-200 rounded-lg"></div>
+              <span class="mt-2.5 text-[10px] text-zinc-400 font-mono">vbzz-pay.render.com</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="border-t" style="background: var(--bg); border-color: var(--border)">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-2 lg:grid-cols-4 gap-6">
+          <div><div class="text-xs" style="color: var(--muted-fg)">Base URL</div><div class="mt-1 text-sm font-mono font-semibold truncate">vbzz-pay.render.com</div></div>
+          <div><div class="text-xs" style="color: var(--muted-fg)">API Key Prefix</div><div class="mt-1 text-sm font-mono font-semibold text-[#005e8a]">VB_live_... (56 chars)</div></div>
+          <div><div class="text-xs" style="color: var(--muted-fg)">Median confirm</div><div class="mt-1 text-xl font-semibold text-[#16a34a]">39s</div></div>
+          <div><div class="text-xs" style="color: var(--muted-fg)">Success rate</div><div class="mt-1 text-xl font-semibold">96.77%</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="py-12 max-w-7xl mx-auto px-4 sm:px-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <button onclick="showDashboard('apikeys')" class="kp-card p-5 text-left space-y-2 hover:opacity-90 transition">
+        <i data-lucide="key-round" class="w-5 h-5 text-[#005e8a]"></i>
+        <div class="font-semibold">Create ABA &amp; Bakong API Keys</div>
+        <p class="text-xs" style="color: var(--muted-fg)">ABA requires your ABA PayWay Link + Product Name and generates a long <code>VB_live_...</code> key.</p>
+      </button>
+      <button onclick="showView('docs', 'overview')" class="kp-card p-5 text-left space-y-2 hover:opacity-90 transition">
+        <i data-lucide="file-text" class="w-5 h-5 text-[#d92626]"></i>
+        <div class="font-semibold">Complete API Documentation</div>
+        <p class="text-xs" style="color: var(--muted-fg)">Every endpoint for Bakong, ABA PayWay, deeplink, status check, webhooks &amp; error codes.</p>
+      </button>
+      <button onclick="showDashboard('overview')" class="kp-card p-5 text-left space-y-2 hover:opacity-90 transition">
+        <i data-lucide="layout-dashboard" class="w-5 h-5 text-[#16a34a]"></i>
+        <div class="font-semibold">Dashboard (Exact Layout)</div>
+        <p class="text-xs" style="color: var(--muted-fg)">Overview, Payments, API keys, Usage, Plans &amp; billing, Notifications (16), and Settings.</p>
+      </button>
+    </section>
+  </main>
+
+  <!-- ==================== VIEW: DASHBOARD (EXACT khqrpay.site/dashboard) ==================== -->
+  <section id="view-dashboard" class="hidden flex-1">
+    <div class="max-w-7xl mx-auto flex min-h-[calc(100vh-56px)]">
+      <!-- Desktop Persistent Sidebar -->
+      <aside class="hidden lg:flex flex-col w-60 shrink-0 border-r p-3 space-y-1 text-[13.5px]" style="background: var(--bg); border-color: var(--border)">
+        <button onclick="goDashTab('overview')" data-dnav="overview" class="dnav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition">
+          <i data-lucide="home" class="w-4 h-4"></i><span>Overview</span>
+        </button>
+        <button onclick="goDashTab('payments')" data-dnav="payments" class="dnav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition">
+          <i data-lucide="receipt" class="w-4 h-4"></i><span>Payments</span>
+        </button>
+        <button onclick="goDashTab('apikeys')" data-dnav="apikeys" class="dnav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition">
+          <i data-lucide="key-round" class="w-4 h-4"></i><span>API keys</span>
+        </button>
+        <button onclick="goDashTab('usage')" data-dnav="usage" class="dnav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition">
+          <i data-lucide="gauge" class="w-4 h-4"></i><span>Usage</span>
+        </button>
+        <button onclick="goDashTab('billing')" data-dnav="billing" class="dnav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition">
+          <i data-lucide="credit-card" class="w-4 h-4"></i><span>Plans &amp; billing</span>
+        </button>
+        <button onclick="goDashTab('notifications')" data-dnav="notifications" class="dnav-btn w-full flex items-center justify-between px-3 py-2 rounded-lg font-medium transition">
+          <span class="flex items-center gap-3"><i data-lucide="bell" class="w-4 h-4"></i><span>Notifications</span></span>
+          <span id="desk-notif-badge" class="min-w-[20px] h-5 px-1.5 rounded-full bg-zinc-900 text-white text-[11px] font-semibold flex items-center justify-center">16</span>
+        </button>
+        <button onclick="goDashTab('settings')" data-dnav="settings" class="dnav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span>Settings</span>
+        </button>
+        <div class="pt-5 pb-1 px-3 text-[10.5px] font-semibold uppercase tracking-wider" style="color: var(--muted-fg)">RESOURCES</div>
+        <button onclick="showView('docs', 'overview')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium hover:opacity-80" style="color: var(--muted-fg)">
+          <i data-lucide="file-text" class="w-4 h-4"></i><span>Docs</span>
+        </button>
+        <button onclick="showView('rates')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium hover:opacity-80" style="color: var(--muted-fg)">
+          <i data-lucide="activity" class="w-4 h-4"></i><span>Success rates</span>
+        </button>
+      </aside>
+
+      <!-- Main Dashboard Content -->
+      <div class="flex-1 p-4 sm:p-8 space-y-6" style="background: var(--surface)">
+        <!-- Overview Tab (Matches screenshot behind drawer!) -->
+        <div id="dtab-overview" class="space-y-5">
+          <div class="flex items-center justify-between">
+            <h1 class="text-2xl font-semibold">Overview</h1>
+            <button onclick="goDashTab('billing')" class="kp-btn-primary px-3.5 py-1.5 text-xs">Plans</button>
+          </div>
+
+          <div class="kp-card p-5 space-y-4">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium">API requests (30 days)</span>
+              <span id="ov-req-text" class="font-mono font-semibold">3,100 / 3,100</span>
+            </div>
+            <div class="h-2 rounded-full overflow-hidden" style="background: var(--muted)">
+              <div id="ov-req-bar" class="h-full w-0 bg-[#16a34a] rounded-full transition-all"></div>
+            </div>
+            <div class="flex items-center justify-between text-xs pt-2 border-t" style="border-color: var(--border)">
+              <span class="font-medium">API keys</span>
+              <span id="ov-keys-text" class="font-mono font-semibold">1 / 2</span>
+            </div>
+            <div class="h-2 rounded-full overflow-hidden" style="background: var(--muted)">
+              <div id="ov-keys-bar" class="h-full w-1/2 bg-zinc-900 rounded-full"></div>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div class="kp-card p-5">
+              <div class="text-xs" style="color: var(--muted-fg)">QR codes · 30 days</div>
+              <div id="ov-qr-count" class="text-3xl font-semibold mt-1">0</div>
+              <div id="ov-qr-sub" class="text-[11px] mt-1" style="color: var(--muted-fg)">0 all time</div>
+            </div>
+            <div class="kp-card p-5">
+              <div class="text-xs" style="color: var(--muted-fg)">Waiting for payment</div>
+              <div id="ov-waiting" class="text-3xl font-semibold mt-1">0</div>
+              <div class="text-[11px] mt-1" style="color: var(--muted-fg)">open QR codes</div>
+            </div>
+          </div>
+
+          <div class="kp-card overflow-hidden">
+            <div class="p-4 border-b flex items-center justify-between" style="border-color: var(--border)">
+              <span class="font-semibold text-sm">Recent payments</span>
+              <button onclick="goDashTab('payments')" class="text-xs underline" style="color: var(--muted-fg)">View all</button>
+            </div>
+            <div id="ov-recent" class="p-5 text-xs" style="color: var(--muted-fg)">No payments found.</div>
+          </div>
+        </div>
+
+        <!-- API Keys Tab (EXACT ABA PayWay / Bakong Builder with Product Name & LONG VB_live_... key!) -->
+        <div id="dtab-apikeys" class="hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-semibold">API keys</h1>
+              <p class="text-xs mt-0.5" style="color: var(--muted-fg)">Create ABA PayWay or Bakong KHQR API keys linked directly to your merchant account.</p>
+            </div>
+            <button onclick="document.getElementById('create-key-card').scrollIntoView({behavior:'smooth'})" class="kp-btn-primary px-4 py-2 text-xs self-start inline-flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i><span>Create API key</span>
+            </button>
+          </div>
+
+          <!-- Create API Key Card -->
+          <div id="create-key-card" class="kp-card p-5 sm:p-6 space-y-5">
+            <div class="flex items-center justify-between">
+              <h2 class="font-semibold text-base">Create new API key</h2>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-100 text-zinc-700">Prefix: VB_live_...</span>
+            </div>
+
+            <!-- Provider Selector -->
+            <div>
+              <label class="block text-xs font-medium mb-2">Provider</label>
+              <div class="grid grid-cols-2 gap-3">
+                <button type="button" onclick="selectKeyProvider('aba')" id="kp-prov-aba" class="py-3 px-4 rounded-xl border-2 border-[#005e8a] bg-[#005e8a]/10 text-sm font-semibold text-[#005e8a] flex items-center justify-center gap-2 transition">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#005e8a]"></span> ABA PayWay
+                </button>
+                <button type="button" onclick="selectKeyProvider('bakong')" id="kp-prov-bakong" class="py-3 px-4 rounded-xl border text-sm font-semibold flex items-center justify-center gap-2 transition" style="border-color: var(--border)">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#d92626]"></span> Bakong KHQR
+                </button>
+              </div>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-4">
+              <!-- Product Name (Required for both, highlighted for ABA!) -->
+              <div>
+                <label class="block text-xs font-medium mb-1.5">Product / Shop Name (ឈ្មោះ Products) <span class="text-red-500">*</span></label>
+                <input id="kp-product-name" type="text" placeholder="e.g. VBZZ Game Top-Up" class="w-full px-3.5 py-2.5 rounded-lg border text-sm focus:outline-none focus:border-[#005e8a]" style="background: var(--bg); border-color: var(--border)" />
+              </div>
+
+              <!-- Dynamic ABA PayWay Link OR Bakong ID -->
+              <div id="kp-aba-field">
+                <label class="block text-xs font-medium mb-1.5">ABA PayWay Link (លីង ABA PayWay) <span class="text-red-500">*</span></label>
+                <input id="kp-aba-link" type="url" placeholder="https://link.payway.com.kh/ABAPAY..." class="w-full px-3.5 py-2.5 rounded-lg border text-sm font-mono focus:outline-none focus:border-[#005e8a]" style="background: var(--bg); border-color: var(--border)" />
+              </div>
+
+              <div id="kp-bakong-field" class="hidden">
+                <label class="block text-xs font-medium mb-1.5">Bakong ID <span class="text-red-500">*</span></label>
+                <input id="kp-bakong-id" type="text" placeholder="e.g. yourname@aclb or yourname@abaa" class="w-full px-3.5 py-2.5 rounded-lg border text-sm font-mono focus:outline-none focus:border-[#d92626]" style="background: var(--bg); border-color: var(--border)" />
+              </div>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium mb-1.5">Webhook URL (optional)</label>
+                <input id="kp-webhook" type="url" placeholder="https://your-site.com/webhook/vbzz" class="w-full px-3.5 py-2.5 rounded-lg border text-sm font-mono focus:outline-none" style="background: var(--bg); border-color: var(--border)" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1.5">Telegram Alert Chat ID (optional)</label>
+                <input id="kp-tg-chat" type="text" placeholder="-1001234567890" class="w-full px-3.5 py-2.5 rounded-lg border text-sm font-mono focus:outline-none" style="background: var(--bg); border-color: var(--border)" />
+              </div>
+            </div>
+
+            <button onclick="generateVbzzApiKey()" class="kp-btn-primary px-5 py-2.5 text-sm inline-flex items-center gap-2">
+              <i data-lucide="key-round" class="w-4 h-4"></i>
+              <span>Generate VB API Key</span>
+            </button>
+
+            <!-- Newly Created Key Reveal Banner -->
+            <div id="new-key-banner" class="hidden p-4 rounded-xl border-2 border-[#16a34a] bg-[#16a34a]/5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-[#16a34a] flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4"></i> API key created successfully!</span>
+                <span id="nk-provider" class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-[#005e8a]/15 text-[#005e8a]">ABA PayWay</span>
+              </div>
+              <div class="text-xs"><span style="color: var(--muted-fg)">Product:</span> <strong id="nk-product">—</strong> · <span style="color: var(--muted-fg)">Account:</span> <code id="nk-account" class="text-[11px]">—</code></div>
+              <div class="flex items-center gap-2 p-2.5 rounded-lg bg-zinc-950 text-emerald-400">
+                <code id="nk-value" class="text-[12px] font-mono break-all flex-1 select-all"></code>
+                <button onclick="copyText(document.getElementById('nk-value').textContent, 'Long VB API key copied!')" class="px-3 py-1.5 rounded bg-emerald-600 text-white text-xs font-semibold shrink-0 hover:bg-emerald-500">Copy</button>
+              </div>
+              <div class="text-[11px]" style="color: var(--muted-fg)">Endpoint: <code>https://vbzz-pay.render.com/api/v1/<span id="nk-ep">aba</span>/create</code></div>
+            </div>
+          </div>
+
+          <!-- Saved API Keys List -->
+          <div class="kp-card overflow-hidden">
+            <div class="p-4 border-b font-semibold text-sm flex items-center justify-between" style="border-color: var(--border)">
+              <span>Your API keys</span>
+              <span id="keys-count-label" class="text-xs font-mono" style="color: var(--muted-fg)">1 key</span>
+            </div>
+            <div id="api-keys-list" class="divide-y" style="border-color: var(--border)"></div>
+          </div>
+        </div>
+
+        <!-- Payments Tab -->
+        <div id="dtab-payments" class="hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-semibold">Payments</h1>
+              <p class="text-xs mt-0.5" style="color: var(--muted-fg)">All generated KHQR Payment IDs use the format <code>VB7697977678993</code>.</p>
+            </div>
+            <button onclick="exportPaymentsCSV()" class="kp-btn-outline px-3 py-1.5 text-xs">Export CSV</button>
+          </div>
+          <div class="kp-card p-4 flex flex-col sm:flex-row gap-2 sm:items-center">
+            <input id="quick-check-vb" type="text" placeholder="Enter Payment ID (e.g. VB7697977678993)" class="flex-1 px-3 py-2 rounded-lg border text-xs font-mono" style="background: var(--bg); border-color: var(--border)" />
+            <button onclick="quickCheckByVbId()" class="kp-btn-primary px-4 py-2 text-xs shrink-0">Check Payment ID</button>
+          </div>
+          <div id="quick-check-result" class="hidden kp-card p-4 text-xs font-mono bg-zinc-950 text-emerald-300 overflow-x-auto"></div>
+          <div class="kp-card overflow-hidden">
+            <div class="p-3 border-b flex flex-wrap gap-2" style="border-color: var(--border)">
+              <input id="pay-search" oninput="renderPaymentsTab()" placeholder="Search ID or product..." class="px-3 py-1.5 rounded-lg border text-xs flex-1 min-w-[180px]" style="background: var(--bg); border-color: var(--border)" />
+              <select id="pay-filter" onchange="renderPaymentsTab()" class="px-3 py-1.5 rounded-lg border text-xs" style="background: var(--bg); border-color: var(--border)">
+                <option value="all">All status</option><option value="Paid">Paid</option><option value="Pending">Pending</option><option value="Expired">Expired</option>
+              </select>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead style="background: var(--surface); color: var(--muted-fg)" class="border-b">
+                  <tr><th class="px-4 py-2.5">Payment ID</th><th class="px-4 py-2.5">Provider</th><th class="px-4 py-2.5">Product</th><th class="px-4 py-2.5">Amount</th><th class="px-4 py-2.5">Status</th></tr>
+                </thead>
+                <tbody id="pay-tbody" class="divide-y" style="border-color: var(--border)"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Usage Tab -->
+        <div id="dtab-usage" class="hidden space-y-5">
+          <h1 class="text-2xl font-semibold">Usage</h1>
+          <div class="kp-card p-6 space-y-4">
+            <div class="flex justify-between text-sm"><span class="font-medium">Monthly API requests</span><span id="usage-req-text" class="font-mono font-semibold">0 / 3,100 (Free Plan)</span></div>
+            <div class="h-3 rounded-full overflow-hidden" style="background: var(--muted)"><div class="h-full w-full bg-[#d92626] rounded-full"></div></div>
+            <p class="text-xs" style="color: var(--muted-fg)">Upgrade to Starter ($1/mo) for 300,000 requests/month and signed webhooks.</p>
+            <button onclick="goDashTab('billing')" class="kp-btn-primary px-4 py-2 text-xs">View plans</button>
+          </div>
+        </div>
+
+        <!-- Plans & Billing Tab -->
+        <div id="dtab-billing" class="hidden space-y-5">
+          <h1 class="text-2xl font-semibold">Plans &amp; billing</h1>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="kp-card p-5 space-y-3"><div class="font-semibold">Free</div><div class="text-2xl font-bold">$0</div><div class="text-xs" style="color: var(--muted-fg)">3,100 req/mo · 2 keys</div><button onclick="showToast('Current plan: Free', 'info')" class="kp-btn-outline w-full py-2 text-xs">Current</button></div>
+            <div class="kp-card p-5 space-y-3"><div class="font-semibold">Starter</div><div class="text-2xl font-bold">$1 <span class="text-xs font-normal">/mo</span></div><div class="text-xs" style="color: var(--muted-fg)">300,000 req/mo · 5 keys</div><button onclick="showToast('Starter KHQR checkout ready (demo)')" class="kp-btn-primary w-full py-2 text-xs">Pay with KHQR</button></div>
+            <div class="kp-card p-5 space-y-3 border-2 border-zinc-900"><div class="flex justify-between"><span class="font-semibold">Pro</span><span class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-900 text-white">Popular</span></div><div class="text-2xl font-bold">$2.50 <span class="text-xs font-normal">/mo</span></div><div class="text-xs" style="color: var(--muted-fg)">3,000,000 req/mo · 20 keys</div><button onclick="showToast('Pro KHQR checkout ready (demo)')" class="kp-btn-primary w-full py-2 text-xs">Pay with KHQR</button></div>
+            <div class="kp-card p-5 space-y-3"><div class="font-semibold">Unlimited</div><div class="text-2xl font-bold">$9.99 <span class="text-xs font-normal">/mo</span></div><div class="text-xs" style="color: var(--muted-fg)">Unlimited requests</div><button onclick="showToast('Unlimited KHQR checkout ready (demo)')" class="kp-btn-primary w-full py-2 text-xs">Pay with KHQR</button></div>
+          </div>
+        </div>
+
+        <!-- Notifications Tab -->
+        <div id="dtab-notifications" class="hidden space-y-5">
+          <div class="flex items-center justify-between">
+            <h1 class="text-2xl font-semibold">Notifications</h1>
+            <button onclick="clearNotifs()" class="kp-btn-outline px-3 py-1.5 text-xs">Mark all read</button>
+          </div>
+          <div id="notif-list" class="kp-card divide-y" style="border-color: var(--border)"></div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="dtab-settings" class="hidden space-y-5 max-w-2xl">
+          <h1 class="text-2xl font-semibold">Settings</h1>
+          <div class="kp-card p-5 space-y-4">
+            <div><label class="block text-xs font-medium mb-1">API Base URL</label><input type="text" readonly value="https://vbzz-pay.render.com" class="w-full px-3 py-2 rounded-lg border text-sm font-mono opacity-80" style="background: var(--muted); border-color: var(--border)" /></div>
+            <div><label class="block text-xs font-medium mb-1">Default Webhook URL</label><input type="url" placeholder="https://your-site.com/webhook" class="w-full px-3 py-2 rounded-lg border text-sm font-mono" style="background: var(--bg); border-color: var(--border)" /></div>
+            <div><label class="block text-xs font-medium mb-1">IP Allow-list (comma separated)</label><input type="text" placeholder="1.2.3.4, 5.6.7.8" class="w-full px-3 py-2 rounded-lg border text-sm font-mono" style="background: var(--bg); border-color: var(--border)" /></div>
+            <button onclick="showToast('Settings saved (demo)')" class="kp-btn-primary px-4 py-2 text-xs">Save changes</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW: FULL API DOCS + TRY IT ==================== -->
+  <section id="view-docs" class="hidden flex-1">
+    <div class="max-w-7xl mx-auto flex min-h-[calc(100vh-56px)]">
+      <aside class="hidden md:flex flex-col w-60 shrink-0 border-r p-3 space-y-1 text-[13px]" style="background: var(--surface); border-color: var(--border)">
+        <div class="px-3 pt-2 pb-1 text-[10.5px] font-semibold uppercase tracking-wider" style="color: var(--muted-fg)">GET STARTED</div>
+        <button onclick="setDocTab('overview')" data-doc="overview" class="doc-nav w-full text-left px-3 py-2 rounded-md font-medium">Overview &amp; Auth</button>
+        <div class="px-3 pt-4 pb-1 text-[10.5px] font-semibold uppercase tracking-wider" style="color: var(--muted-fg)">ENDPOINTS</div>
+        <button onclick="setDocTab('bakong')" data-doc="bakong" class="doc-nav w-full text-left px-3 py-2 rounded-md font-medium">Create Bakong QR</button>
+        <button onclick="setDocTab('aba')" data-doc="aba" class="doc-nav w-full text-left px-3 py-2 rounded-md font-medium">Create ABA QR</button>
+        <button onclick="setDocTab('deeplink')" data-doc="deeplink" class="doc-nav w-full text-left px-3 py-2 rounded-md font-medium">ABA Deeplink</button>
+        <button onclick="setDocTab('check')" data-doc="check" class="doc-nav w-full text-left px-3 py-2 rounded-md font-medium">Check Payment</button>
+        <button onclick="setDocTab('bot')" data-doc="bot" class="doc-nav w-full text-left px-3 py-2 rounded-md font-medium">Telegram Bot Auto-Check</button>
+        <button onclick="setDocTab('webhooks')" data-doc="webhooks" class="doc-nav w-full text-left px-3 py-2 rounded-md font-medium">Webhooks (HMAC)</button>
+        <button onclick="setDocTab('errors')" data-doc="errors" class="doc-nav w-full text-left px-3 py-2 rounded-md font-medium">Error Codes</button>
+        <div class="px-3 pt-4 pb-1 text-[10.5px] font-semibold uppercase tracking-wider" style="color: var(--muted-fg)">PLAYGROUND</div>
+        <button onclick="setDocTab('try')" data-doc="try" class="doc-nav w-full text-left px-3 py-2 rounded-md font-medium">Try It Live</button>
+      </aside>
+
+      <div class="flex-1 p-5 sm:p-8 space-y-6">
+        <!-- Mobile Doc Tabs -->
+        <div class="flex md:hidden gap-1.5 overflow-x-auto pb-2 border-b text-xs" style="border-color: var(--border)">
+          <button onclick="setDocTab('overview')" class="kp-btn-outline px-3 py-1.5 shrink-0">Overview</button>
+          <button onclick="setDocTab('aba')" class="kp-btn-outline px-3 py-1.5 shrink-0">ABA API</button>
+          <button onclick="setDocTab('bakong')" class="kp-btn-outline px-3 py-1.5 shrink-0">Bakong API</button>
+          <button onclick="setDocTab('check')" class="kp-btn-outline px-3 py-1.5 shrink-0">Check</button>
+          <button onclick="setDocTab('webhooks')" class="kp-btn-outline px-3 py-1.5 shrink-0">Webhooks</button>
+          <button onclick="setDocTab('errors')" class="kp-btn-outline px-3 py-1.5 shrink-0">Errors</button>
+          <button onclick="setDocTab('try')" class="kp-btn-primary px-3 py-1.5 shrink-0">Try It</button>
+        </div>
+
+        <div id="doc-content" class="max-w-4xl space-y-5"></div>
+
+        <!-- Live Try It Playground -->
+        <div id="doc-try" class="hidden max-w-4xl grid lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 kp-card p-5 space-y-4">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#16a34a] flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#16a34a] pulse-live"></span>LIVE TEST</div>
+            <div class="text-xs rounded-lg p-3" style="background:var(--bg);color:var(--muted-fg)">ABA merchant API is connected securely on the server. Your KHQR PAY secret is never sent to the browser.</div>
+            <div><label class="block text-xs font-medium mb-1">Amount (USD)</label><input id="try-amt" type="number" step="0.01" min="0.01" value="1.00" class="w-full px-3 py-2 rounded-lg border text-sm font-mono" style="background: var(--bg); border-color: var(--border)" /></div>
+            <button onclick="runTryQR()" class="kp-btn-primary w-full py-2.5 text-xs">Create KHQR</button>
+          </div>
+          <div class="lg:col-span-7 kp-card p-5 space-y-4">
+            <div id="try-out" class="text-xs text-center py-8" style="color: var(--muted-fg)">Enter an amount and click Create KHQR. Sign in with Telegram first.</div>
+            <pre id="try-json" class="hidden p-3 rounded-lg bg-zinc-950 text-zinc-200 text-[11.5px] font-mono overflow-x-auto"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW: SUCCESS RATES ==================== -->
+  <section id="view-rates" class="hidden flex-1 py-10">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 space-y-6">
+      <h1 class="text-2xl font-semibold">Success rates</h1>
+      <div class="grid md:grid-cols-2 gap-5">
+        <div class="kp-card p-6 space-y-3" style="background: var(--aba-soft)">
+          <div class="flex justify-between items-center"><span class="font-semibold text-[#005e8a]">ABA PayWay</span><span class="font-mono text-sm font-bold">96.5%</span></div>
+          <div class="h-2 rounded-full bg-white/60 overflow-hidden"><div class="h-full w-[96.5%] bg-[#005e8a]"></div></div>
+          <div class="text-xs" style="color: var(--muted-fg)">Median confirm: 40s · 202,395 QR codes (preview)</div>
+        </div>
+        <div class="kp-card p-6 space-y-3" style="background: var(--bakong-soft)">
+          <div class="flex justify-between items-center"><span class="font-semibold text-[#d92626]">Bakong KHQR</span><span class="font-mono text-sm font-bold">100%</span></div>
+          <div class="h-2 rounded-full bg-white/60 overflow-hidden"><div class="h-full w-full bg-[#d92626]"></div></div>
+          <div class="text-xs" style="color: var(--muted-fg)">Median confirm: 41s · 9,892 QR codes (preview)</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Floating Support Circle (matches 7875.jpg bottom-right!) -->
+  <button onclick="showToast('Support Telegram: @VBZZPAY · vbzz-pay.render.com', 'info')" aria-label="Support" class="fixed bottom-5 right-5 z-40 w-12 h-12 rounded-full bg-white border border-zinc-200 shadow-xl flex items-center justify-center hover:scale-105 transition">
+    <i data-lucide="headset" class="w-5 h-5 text-[#005e8a]"></i>
+    <span class="absolute top-0 right-0 w-3 h-3 rounded-full bg-[#16a34a] ring-2 ring-white"></span>
+  </button>
+
+  <script>
+    const BASE_URL = 'https://vbzz-pay.render.com';
+    let keyProvider = 'aba';
+    let unreadNotifs = 0;
+
+    function makeVbPaymentId() {
+      let digits = '';
+      for (let i = 0; i < 13; i++) digits += Math.floor(Math.random() * 10);
+      return 'VB' + digits;
+    }
+
+    function makeLongVbKey() {
+      const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      let body = '';
+      const arr = new Uint8Array(48);
+      if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+      for (let i = 0; i < 48; i++) body += chars[(arr[i] || Math.floor(Math.random() * 256)) % chars.length];
+      return 'VB_live_' + body;
+    }
+
+    let apiKeys = [];
+    let payments = [];
+    try {
+      const sk = localStorage.getItem('vbzz_api_keys_v3'); if (sk) apiKeys = JSON.parse(sk);
+      const sp = localStorage.getItem('vbzz_payments_v3'); if (sp) payments = JSON.parse(sp);
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem('vbzz_api_keys_v3', JSON.stringify(apiKeys));
+        localStorage.setItem('vbzz_payments_v3', JSON.stringify(payments));
+      } catch (e) {}
+    }
+
+    function openDrawer() {
+      document.getElementById('mobile-drawer').classList.remove('-translate-x-full');
+      document.getElementById('drawer-backdrop').classList.remove('hidden');
+    }
+    function closeDrawer() {
+      document.getElementById('mobile-drawer').classList.add('-translate-x-full');
+      document.getElementById('drawer-backdrop').classList.add('hidden');
+    }
+    function toggleTheme() {
+      const dark = document.documentElement.classList.toggle('dark');
+      document.getElementById('theme-icon').setAttribute('data-lucide', dark ? 'sun' : 'moon');
+      if (window.lucide) lucide.createIcons();
+    }
+    function showToast(msg, type = 'success') {
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-3.5 py-2 rounded-lg text-xs font-medium shadow-lg text-white ${type === 'error' ? 'bg-red-600' : type === 'info' ? 'bg-zinc-900' : 'bg-[#16a34a]'}`;
+      el.textContent = msg;
+      document.getElementById('toast-stack').appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+    function copyText(text, msg = 'Copied') {
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+      else fallbackCopy(text, msg);
+    }
+    function fallbackCopy(t, msg) {
+      const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select();
+      try { document.execCommand('copy'); showToast(msg); } catch (e) {} a.remove();
+    }
+
+    function showView(view, sub) {
+      ['home', 'dashboard', 'docs', 'rates'].forEach(v => document.getElementById('view-' + v).classList.toggle('hidden', v !== view));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (view === 'docs') setDocTab(sub || 'overview');
+      if (window.lucide) lucide.createIcons();
+    }
+    function showDashboard(tab = 'overview') {
+      showView('dashboard');
+      goDashTab(tab);
+    }
+    function goDashTab(tab) {
+      closeDrawer();
+      ['home', 'dashboard', 'docs', 'rates'].forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if (el) el.classList.toggle('hidden', v !== 'dashboard');
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      ['overview', 'payments', 'apikeys', 'usage', 'billing', 'notifications', 'settings'].forEach(t => {
+        document.getElementById('dtab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.dnav-btn').forEach(btn => {
+        const active = btn.getAttribute('data-dnav') === tab;
+        btn.style.background = active ? 'var(--card)' : 'transparent';
+        btn.style.boxShadow = active ? 'var(--shadow)' : 'none';
+        btn.style.color = active ? 'var(--fg)' : 'var(--muted-fg)';
+      });
+      if (tab === 'apikeys') renderApiKeys();
+      if (tab === 'payments') renderPaymentsTab();
+      if (tab === 'notifications') renderNotifs();
+      updateOverviewStats();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function selectKeyProvider(p) {
+      keyProvider = p;
+      const bAba = document.getElementById('kp-prov-aba');
+      const bBk = document.getElementById('kp-prov-bakong');
+      if (p === 'aba') {
+        bAba.className = 'py-3 px-4 rounded-xl border-2 border-[#005e8a] bg-[#005e8a]/10 text-sm font-semibold text-[#005e8a] flex items-center justify-center gap-2 transition';
+        bBk.className = 'py-3 px-4 rounded-xl border text-sm font-semibold flex items-center justify-center gap-2 transition';
+        bBk.style.borderColor = 'var(--border)';
+        document.getElementById('kp-aba-field').classList.remove('hidden');
+        document.getElementById('kp-bakong-field').classList.add('hidden');
+      } else {
+        bBk.className = 'py-3 px-4 rounded-xl border-2 border-[#d92626] bg-[#d92626]/10 text-sm font-semibold text-[#d92626] flex items-center justify-center gap-2 transition';
+        bAba.className = 'py-3 px-4 rounded-xl border text-sm font-semibold flex items-center justify-center gap-2 transition';
+        bAba.style.borderColor = 'var(--border)';
+        document.getElementById('kp-bakong-field').classList.remove('hidden');
+        document.getElementById('kp-aba-field').classList.add('hidden');
+      }
+    }
+
+    function generateVbzzApiKey() {
+      showToast('Live API keys are created by the secured backend after provider setup. Demo key generation is disabled.', 'error');
+    }
+
+    function renderApiKeys() {
+      document.getElementById('keys-count-label').textContent = `${apiKeys.length} key${apiKeys.length === 1 ? '' : 's'}`;
+      document.getElementById('api-keys-list').innerHTML = !apiKeys.length ? `<div class="p-6 text-xs text-center" style="color: var(--muted-fg)">No API keys created yet. Use the form above to create an ABA PayWay or Bakong KHQR key.</div>` : apiKeys.map(k => `
+        <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-semibold text-sm">${k.product}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${k.provider === 'aba' ? 'bg-[#005e8a]/15 text-[#005e8a]' : 'bg-[#d92626]/15 text-[#d92626]'}">${k.provider === 'aba' ? 'ABA PayWay' : 'Bakong KHQR'}</span>
+              <span class="text-[11px]" style="color: var(--muted-fg)">${k.created}</span>
+            </div>
+            <div class="text-[11px] truncate" style="color: var(--muted-fg)">${k.account}</div>
+            <code class="block text-[11.5px] font-mono break-all px-2.5 py-1.5 rounded bg-zinc-950 text-emerald-400">${k.key}</code>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="copyText('${k.key}', 'Copied VB API key')" class="kp-btn-outline px-3 py-1.5 text-xs">Copy</button>
+            <button onclick="deleteKey('${k.id}')" class="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs font-medium hover:bg-red-50">Delete</button>
+          </div>
+        </div>
+      `).join('');
+
+      const sel = document.getElementById('try-key-select');
+      if (sel) sel.innerHTML = apiKeys.map(k => `<option value="${k.id}">${k.product} (${k.provider.toUpperCase()}) · ${k.key.slice(0, 14)}...</option>`).join('');
+    }
+
+    function deleteKey(id) {
+      apiKeys = apiKeys.filter(k => k.id !== id);
+      saveState();
+      renderApiKeys();
+      updateOverviewStats();
+      showToast('API key deleted', 'info');
+    }
+
+    function updateOverviewStats() {
+      document.getElementById('ov-keys-text').textContent = `${apiKeys.length} / 2`;
+      document.getElementById('ov-waiting').textContent = payments.filter(p => p.status === 'Pending').length;
+      document.getElementById('ov-qr-count').textContent = payments.length;
+      if (document.getElementById('ov-qr-sub')) document.getElementById('ov-qr-sub').textContent = payments.length + ' all time';
+      document.getElementById('ov-req-text').textContent = payments.length + ' / 3,100';
+      document.getElementById('usage-req-text').textContent = payments.length + ' / 3,100 (Free Plan)';
+      document.getElementById('ov-req-bar').style.width = Math.min(100, (payments.length / 3100) * 100) + '%';
+      document.getElementById('ov-keys-bar').style.width = Math.min(100, (apiKeys.length / 2) * 100) + '%';
+      const rec = document.getElementById('ov-recent');
+      if (payments.length === 0) rec.textContent = 'No payments found.';
+      else rec.innerHTML = payments.slice(0, 3).map(p => `<div class="flex justify-between py-2 border-b last:border-0" style="border-color: var(--border)"><span><code class="font-mono font-semibold">${p.id}</code> · ${p.product}</span><span class="font-semibold">$${Number(p.amount).toFixed(2)} (${p.status})</span></div>`).join('');
+    }
+
+    function renderPaymentsTab() {
+      const q = (document.getElementById('pay-search')?.value || '').toLowerCase();
+      const f = document.getElementById('pay-filter')?.value || 'all';
+      const rows = payments.filter(p => (f === 'all' || p.status === f) && (p.id.includes(q) || p.product.toLowerCase().includes(q)));
+      document.getElementById('pay-tbody').innerHTML = rows.length
+        ? rows.map(p => `<tr><td class="px-4 py-3 font-mono"><button onclick="copyText('${p.id}', 'Payment ID copied!')" class="hover:underline text-left font-semibold">${p.id}</button></td><td class="px-4 py-3">${p.provider}</td><td class="px-4 py-3">${p.product}</td><td class="px-4 py-3 font-medium">$${Number(p.amount).toFixed(2)}</td><td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${p.status === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${p.status}</span></td></tr>`).join('')
+        : `<tr><td colspan="5" class="px-4 py-8 text-center" style="color: var(--muted-fg)">No payments found.</td></tr>`;
+    }
+    function exportPaymentsCSV() {
+      const csv = [['ID', 'Provider', 'Product', 'Amount', 'Status'], ...payments.map(p => [p.id, p.provider, p.product, p.amount, p.status])].map(r => r.join(',')).join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'vbzz_pay_payments.csv'; a.click();
+    }
+
+    function renderNotifs() {
+      const el = document.getElementById('notif-list');
+      if (!payments.length) {
+        el.innerHTML = '<div class="p-6 text-xs text-center" style="color: var(--muted-fg)">No notifications yet.</div>';
+        return;
+      }
+      el.innerHTML = payments.slice(0, 10).map(p => `<div class="p-4 text-xs flex justify-between"><span>Payment <code>${p.id}</code> (${p.status}) — $${Number(p.amount).toFixed(2)}</span><span style="color: var(--muted-fg)">Today</span></div>`).join('');
+    }
+    function clearNotifs() {
+      unreadNotifs = 0;
+      document.getElementById('drawer-notif-badge').textContent = '0';
+      document.getElementById('desk-notif-badge').textContent = '0';
+      showToast('All notifications marked read');
+    }
+
+    // Complete API Documentation (vbzz-pay.render.com)
+    const docsContent = {
+      overview: `
+        <h1 class="text-2xl font-semibold">VBZZ PAY API Documentation</h1>
+        <p class="text-sm leading-relaxed" style="color: var(--muted-fg)">Accept <strong>ABA PayWay</strong> and <strong>Bakong KHQR</strong> payments in Cambodia using one REST API hosted at <code>${BASE_URL}</code>.</p>
+        <div class="kp-card p-4 space-y-2 text-xs">
+          <div><strong>Base URL:</strong> <code class="font-mono">${BASE_URL}</code></div>
+          <div><strong>Authentication:</strong> <code class="font-mono">Authorization: Bearer VB_live_...</code></div>
+          <div><strong>Content-Type:</strong> <code class="font-mono">application/json</code></div>
+          <div><strong>QR Expiry:</strong> 10 minutes (600 seconds) for both ABA and Bakong</div>
+        </div>
+        <h2 class="font-semibold text-base pt-2">Quick Example (cURL)</h2>
+        <pre class="p-4 rounded-xl bg-zinc-950 text-zinc-200 text-xs font-mono overflow-x-auto">curl -X POST "${BASE_URL}/api/v1/aba/create" \\
+  -H "Authorization: Bearer VB_live_9f8a7c6d5e4b3a2f1e0d9c8b7a6f5e4d3c2b1a0987654321" \\
+  -H "Idempotency-Key: order-1042" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "amount": 12.50,
+    "currency": "USD",
+    "product_name": "VBZZ Store",
+    "webhook_url": "https://yourshop.com/webhook/vbzz"
+  }'</pre>`,
+      bakong: `
+        <div class="flex items-center gap-2 font-mono text-xs"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">POST</span><code>/api/v1/bakong/create</code></div>
+        <h1 class="text-2xl font-semibold">Create Bakong KHQR</h1>
+        <p class="text-sm" style="color: var(--muted-fg)">Generates a dynamic Bakong KHQR linked to the Bakong ID saved on your <code>VB_live_...</code> API key.</p>
+        <pre class="p-4 rounded-xl bg-zinc-950 text-zinc-200 text-xs font-mono overflow-x-auto">// Node.js (fetch)
+const res = await fetch("${BASE_URL}/api/v1/bakong/create", {
+  method: "POST",
+  headers: {
+    "Authorization": "Bearer VB_live_...",
+    "Idempotency-Key": "order-2001",
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({ amount: 5.00, currency: "USD", product_name: "Game Top-Up" })
+});
+const data = await res.json();
+console.log(data);</pre>
+        <pre class="p-4 rounded-xl bg-zinc-950 text-emerald-300 text-xs font-mono overflow-x-auto">// 200 OK Response
+{
+  "ok": true,
+  "id": "VB7697977678993",
+  "provider": "bakong",
+  "product_name": "Game Top-Up",
+  "status": "Pending",
+  "amount": 5.0,
+  "currency": "USD",
+  "expires_in": 600,
+  "checkout_url": "${BASE_URL}/pay/VB7697977678993",
+  "qr_image": "data:image/svg+xml;base64,..."
+}</pre>`,
+      aba: `
+        <div class="flex items-center gap-2 font-mono text-xs"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">POST</span><code>/api/v1/aba/create</code></div>
+        <h1 class="text-2xl font-semibold">Create ABA PayWay QR</h1>
+        <p class="text-sm" style="color: var(--muted-fg)">Creates a KHQR tied to your <strong>ABA PayWay Link</strong> and <strong>Product Name</strong> configured in API keys.</p>
+        <pre class="p-4 rounded-xl bg-zinc-950 text-zinc-200 text-xs font-mono overflow-x-auto"># Python (requests)
+import requests
+
+r = requests.post(
+    "${BASE_URL}/api/v1/aba/create",
+    headers={
+        "Authorization": "Bearer VB_live_...",
+        "Idempotency-Key": "order-aba-101"
+    },
+    json={
+        "amount": 12.50,
+        "currency": "USD",
+        "product_name": "VBZZ Store",
+        "webhook_url": "https://yourshop.com/webhook/vbzz"
+    }
+)
+print(r.json())</pre>`,
+      deeplink: `
+        <div class="flex items-center gap-2 font-mono text-xs"><span class="px-2 py-0.5 rounded bg-sky-100 text-sky-700 font-bold">GET</span><code>/api/v1/aba/deeplink?id=VB7697977678993</code></div>
+        <h1 class="text-2xl font-semibold">ABA Mobile Deeplink</h1>
+        <p class="text-sm" style="color: var(--muted-fg)">Returns the direct mobile deeplink to open the ABA Mobile app directly from Telegram Mini Apps or mobile browsers.</p>
+        <pre class="p-4 rounded-xl bg-zinc-950 text-zinc-200 text-xs font-mono overflow-x-auto">{
+  "ok": true,
+  "id": "VB7697977678993",
+  "abapay_deeplink": "abamobilebank://ababank.com?type=payway&..."
+}</pre>`,
+      check: `
+        <div class="flex items-center gap-2 font-mono text-xs"><span class="px-2 py-0.5 rounded bg-sky-100 text-sky-700 font-bold">GET</span><code>/api/v1/payment?id=VB7697977678993</code></div>
+        <h1 class="text-2xl font-semibold">Check Payment Status</h1>
+        <p class="text-sm" style="color: var(--muted-fg)">Poll every 3 seconds until status becomes <code>Paid</code>, <code>Expired</code>, or <code>Failed</code>.</p>
+        <pre class="p-4 rounded-xl bg-zinc-950 text-zinc-200 text-xs font-mono overflow-x-auto">curl "${BASE_URL}/api/v1/payment?id=VB7697977678993" \\
+  -H "Authorization: Bearer VB_live_..."
+
+// 200 OK
+{
+  "ok": true,
+  "id": "VB7697977678993",
+  "status": "Paid",
+  "amount": 12.50,
+  "currency": "USD",
+  "paid_via": "ABA Bank",
+  "paid_at": "2026-12-29T05:30:12Z"
+}</pre>`,
+      webhooks: `
+        <h1 class="text-2xl font-semibold">Signed Webhooks (HMAC-SHA256)</h1>
+        <p class="text-sm" style="color: var(--muted-fg)">When a payment updates, VBZZ PAY sends a <code>POST</code> request to your <code>webhook_url</code> with header <code>X-VBZZ-Signature</code>.</p>
+        <pre class="p-4 rounded-xl bg-zinc-950 text-zinc-200 text-xs font-mono overflow-x-auto">{
+  "event": "payment.update",
+  "id": "VB7697977678993",
+  "provider": "aba",
+  "product_name": "VBZZ Store",
+  "status": "Paid",
+  "amount": 12.50,
+  "currency": "USD"
+}</pre>`,
+      bot: `
+        <h1 class="text-2xl font-semibold">Telegram Bot Auto-Check (Python)</h1>
+        <p class="text-sm" style="color: var(--muted-fg)">How your Telegram bot creates a KHQR with ID format <code>VB7697977678993</code> and automatically verifies payment every 3 seconds:</p>
+        <pre class="p-4 rounded-xl bg-zinc-950 text-zinc-200 text-xs font-mono overflow-x-auto">import asyncio, aiohttp
+
+BASE = "${BASE_URL}"
+API_KEY = "VB_live_YOUR_KEY_HERE"
+
+# 1. Create QR
+async def create_qr(amount, product_name):
+    async with aiohttp.ClientSession() as s:
+        r = await s.post(f"{BASE}/api/v1/aba/create",
+            headers={"Authorization": f"Bearer {API_KEY}"},
+            json={"amount": amount, "currency": "USD", "product_name": product_name})
+        return await r.json()  # returns id: "VB7697977678993"
+
+# 2. Auto-check every 3 seconds until Paid
+async def wait_until_paid(payment_id):
+    async with aiohttp.ClientSession() as s:
+        for _ in range(200):  # 10 minutes
+            r = await s.get(f"{BASE}/api/v1/payment",
+                params={"id": payment_id},
+                headers={"Authorization": f"Bearer {API_KEY}"})
+            data = await r.json()
+            if data.get("status") == "Paid":
+                return True
+            await asyncio.sleep(3)
+        return False</pre>`,
+      errors: `
+        <h1 class="text-2xl font-semibold">HTTP Error Codes</h1>
+        <div class="kp-card overflow-hidden">
+          <table class="w-full text-left text-xs">
+            <thead style="background: var(--surface)" class="border-b"><tr><th class="p-3">Status</th><th class="p-3">Code</th><th class="p-3">Description</th></tr></thead>
+            <tbody class="divide-y" style="border-color: var(--border)">
+              <tr><td class="p-3 font-mono font-bold">400</td><td class="p-3 font-mono">invalid_request</td><td class="p-3">Missing amount, product_name, or ABA/Bakong binding</td></tr>
+              <tr><td class="p-3 font-mono font-bold text-red-600">401</td><td class="p-3 font-mono">invalid_api_key</td><td class="p-3">Invalid or deleted <code>VB_live_...</code> key</td></tr>
+              <tr><td class="p-3 font-mono font-bold">404</td><td class="p-3 font-mono">payment_not_found</td><td class="p-3">No payment matches the given ID</td></tr>
+              <tr><td class="p-3 font-mono font-bold text-amber-600">429</td><td class="p-3 font-mono">rate_limit_exceeded</td><td class="p-3">Monthly request allowance reached</td></tr>
+            </tbody>
+          </table>
+        </div>`
+    };
+
+    function setDocTab(tab) {
+      document.querySelectorAll('.doc-nav').forEach(b => {
+        const act = b.getAttribute('data-doc') === tab;
+        b.style.background = act ? 'var(--card)' : 'transparent';
+        b.style.boxShadow = act ? 'var(--shadow)' : 'none';
+      });
+      const isTry = tab === 'try';
+      document.getElementById('doc-content').classList.toggle('hidden', isTry);
+      document.getElementById('doc-try').classList.toggle('hidden', !isTry);
+      if (!isTry && docsContent[tab]) document.getElementById('doc-content').innerHTML = docsContent[tab];
+      if (isTry) renderApiKeys();
+    }
+
+    let activeTryPaymentId = null;
+    async function runTryQR() {
+      const amount = Number(document.getElementById('try-amt').value);
+      const out = document.getElementById('try-out');
+      const jsonBox = document.getElementById('try-json');
+      if (!Number.isFinite(amount) || amount < 0.01 || amount > 10000) { showToast('Amount must be between $0.01 and $10,000.', 'error'); return; }
+      out.textContent = 'Creating a real ABA KHQR…';
+      jsonBox.classList.add('hidden');
+      try {
+        const res = await fetch('/api/v1/aba/create', {method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({amount})});
+        const data = await res.json();
+        jsonBox.textContent = JSON.stringify(data, null, 2);
+        jsonBox.classList.remove('hidden');
+        if (!res.ok || !data.ok) throw new Error(data.message || data.error || 'Could not create payment');
+        activeTryPaymentId = String(data.id);
+        out.innerHTML = '';
+        const title = document.createElement('div'); title.className='font-semibold text-sm'; title.textContent=`ABA Payment · $${Number(data.amount).toFixed(2)} USD`;
+        out.appendChild(title);
+        if (data.qr_image) { const img=document.createElement('img'); img.src=data.qr_image; img.alt='ABA KHQR payment'; img.className='mx-auto my-3 max-w-[260px] w-full rounded-lg bg-white p-2'; out.appendChild(img); }
+        const id=document.createElement('div'); id.className='font-mono text-xs my-2'; id.textContent=`Payment ID: ${data.id}`; out.appendChild(id);
+        if (data.checkout_url) { const a=document.createElement('a'); a.href=data.checkout_url; a.target='_blank'; a.rel='noopener'; a.className='kp-btn-primary inline-block px-4 py-2 text-xs my-2'; a.textContent='Open payment checkout'; out.appendChild(a); }
+        const status=document.createElement('div'); status.id='try-status'; status.className='text-xs my-2'; status.textContent=`Status: ${data.status} · Expires: ${data.expires_at || '10 minutes'}`; out.appendChild(status);
+        const check=document.createElement('button'); check.className='kp-btn-outline px-4 py-2 text-xs'; check.textContent='Check payment status'; check.onclick=()=>checkTryPayment(activeTryPaymentId); out.appendChild(check);
+        showToast('ABA QR created successfully.');
+      } catch(e) { out.textContent=e.message; showToast(e.message, 'error'); }
+    }
+    async function checkTryPayment(id) {
+      if (!id) return;
+      const status=document.getElementById('try-status');
+      if (status) status.textContent='Checking payment…';
+      try {
+        const res=await fetch(`/api/v1/payment/${encodeURIComponent(id)}`,{credentials:'same-origin'});
+        const data=await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Could not check payment');
+        if (status) status.textContent=`Status: ${data.payment.status}`;
+        if (data.payment.status==='Paid') showToast('Payment confirmed by KHQR PAY.');
+        else if (data.payment.status==='Expired' || data.payment.status==='Failed') showToast(`Payment ${data.payment.status.toLowerCase()}.`, 'error');
+      } catch(e) { if (status) status.textContent=e.message; showToast(e.message,'error'); }
+    }
+
+    function quickCheckByVbId() {
+      const id = document.getElementById('quick-check-vb').value.trim();
+      const box = document.getElementById('quick-check-result');
+      box.classList.remove('hidden');
+      const found = payments.find(p => p.id === id);
+      if (!found) {
+        box.textContent = JSON.stringify({ ok: false, error: 'payment_not_found', id }, null, 2);
+        return;
+      }
+      box.textContent = JSON.stringify({ ok: true, id: found.id, provider: found.provider, product_name: found.product, amount: Number(found.amount), status: found.status }, null, 2);
+    }
+
+    function markPaid(id) {
+      showToast('Payment status can only be changed by a verified bank/provider callback.', 'error');
+    }
+
+    function renderQR(id, seedStr) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = 'Live payment QR appears after provider integration.';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderQR('hero-qr', 'vbzz-pay-render');
+      renderApiKeys();
+      updateOverviewStats();
+      setDocTab('overview');
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+
+  <div id="telegram-login-wall" style="position:fixed;inset:0;z-index:99999;background:#09090b;color:white;display:flex;align-items:center;justify-content:center;padding:20px">
+    <div style="width:min(420px,100%);background:#18181b;border:1px solid #3f3f46;border-radius:16px;padding:28px;text-align:center">
+      <div style="font-size:22px;font-weight:700;margin-bottom:8px">VBZZ PAY</div>
+      <p style="color:#a1a1aa;margin-bottom:18px">សូម Login ជាមួយ Telegram មុនពេលប្រើប្រាស់ Dashboard។</p>
+      <div id="telegram-login-status" style="font-size:13px;color:#fbbf24;margin-bottom:14px">កំពុងរង់ចាំ Telegram Login…</div>
+      <script async src="https://telegram.org/js/telegram-widget.js?22"
+        data-telegram-login="VBZzPaybot" data-size="large" data-userpic="false"
+        data-request-access="write" data-onauth="onTelegramAuth(user)"></script>
+      <p style="font-size:11px;color:#a1a1aa;margin-top:18px">ចូលបានតែបន្ទាប់ពី Server ផ្ទៀងផ្ទាត់ Telegram identity។</p>
+    </div>
+  </div>
+  <script>
+    async function onTelegramAuth(user) {
+      const status = document.getElementById('telegram-login-status');
+      status.textContent = 'កំពុងផ្ទៀងផ្ទាត់…';
+      try {
+        const r = await fetch('/api/auth/telegram', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify(user), credentials:'same-origin'
+        });
+        const data = await r.json();
+        if (!r.ok || !data.ok) throw new Error(data.error || 'Login failed');
+        document.getElementById('telegram-login-wall').remove();
+      } catch(e) {
+        status.textContent = 'Login មិនជោគជ័យ៖ ' + e.message;
+      }
+    }
+  </script>
+
+</body>
+</html>
